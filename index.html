@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Say It! — Bilingual Flashcard</title>
+
+  <!-- Google Fonts: Nunito & Fredoka (bulat & ramah anak, dengan fallback sistem saat offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       RESET & VIEWPORT SETUP
+       Menampilkan bingkai iPad di tengah layar tanpa scroll di berbagai resolusi
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', 'Fredoka', 'Arial Rounded MT Bold', ui-rounded, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 35%, #f4f1ea 0%, #e5e1d8 65%, #d6d1c6 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================================
+       BINGKAI PERANGKAT: iPad Pro 11" Landscape (Rasio Layar 1194 x 834)
+       Responsif otomatis agar selalu pas di layar browser tanpa overflow
+       ========================================================================= */
+    .stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+    }
+
+    .ipad-frame {
+      /* Ukuran layar 1194 x 834 yang selalu proporsional dan muat di viewport */
+      --screen-w: min(calc(100vw - 72px), calc((100dvh - 104px) * 1194 / 834), 1194px);
+      --screen-h: calc(var(--screen-w) * 834 / 1194);
+      --bezel: clamp(10px, calc(var(--screen-w) * 0.022), 24px);
+
+      position: relative;
+      padding: var(--bezel);
+      border-radius: clamp(18px, calc(var(--screen-w) * 0.038), 42px);
+      background: linear-gradient(145deg, #25272b 0%, #141518 55%, #1e2024 100%);
+      box-shadow:
+        0 0 0 2px #52565e,
+        0 0 0 4px #2a2c30,
+        0 28px 65px -15px rgba(25, 28, 35, 0.42),
+        0 10px 24px -8px rgba(25, 28, 35, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Detail kamera depan iPad (posisi landscape di sisi kiri bezel) */
+    .ipad-camera {
+      position: absolute;
+      left: calc(var(--bezel) * 0.5);
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: clamp(5px, calc(var(--bezel) * 0.36), 9px);
+      height: clamp(5px, calc(var(--bezel) * 0.36), 9px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2d4059 0%, #0b0e14 70%);
+      box-shadow: inset 0 0 1px rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+
+    /* Layar iPad aktif dengan container-type: size agar semua elemen skalabel via cqh/cqw */
+    .ipad-screen {
+      position: relative;
+      width: var(--screen-w);
+      height: var(--screen-h);
+      border-radius: clamp(10px, calc(var(--screen-w) * 0.022), 24px);
+      overflow: hidden;
+      background-color: #fffbe8;
+      container-type: size;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    /* =========================================================================
+       LAYER 1: LATAR BELAKANG (Crossfade Smooth Antar Background Hewan)
+       Semua 8 background ditumpuk dan berganti dengan transisi opacity yang lembut
+       ========================================================================= */
+    .bg-stack {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .layer-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: opacity;
+    }
+
+    .layer-bg.is-active {
+      opacity: 1;
+    }
+
+    /* =========================================================================
+       LAYER 2, 3, 4, 6: KARTU 3D FLIP (Card + Ilustrasi + Teks + Tombol Sound)
+       Menggunakan 2 sisi kartu (Front & Back) agar animasi flip 3D mulus
+       saat klik Next (>) maupun Prev (<)
+       ========================================================================= */
+    .card-scene {
+      position: absolute;
+      left: 50%;
+      top: 44.8cqh; /* Mengikuti proporsi Figma: atas ~6%, bawah ~83.5% */
+      transform: translate(-50%, -50%);
+      height: 79cqh;
+      width: 79cqh;
+      perspective: 145cqh;
+      z-index: 4;
+    }
+
+    .card-flipper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      transition: transform 0.68s cubic-bezier(0.24, 0.88, 0.3, 1.03);
+      will-change: transform;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      pointer-events: none;
+    }
+
+    .card-face.is-active-face {
+      pointer-events: auto;
+    }
+
+    /* translateZ(1px) mencegah glitch z-fighting saat flip 3D di Safari/WebKit */
+    .card-face-front {
+      transform: rotateY(0deg) translateZ(1px);
+    }
+
+    .card-face-back {
+      transform: rotateY(180deg) translateZ(1px);
+    }
+
+    /* Area kartu yang dapat diklik (mengikuti dimensi bingkai putih card.png) */
+    .card-hitbox {
+      position: relative;
+      width: 76%;
+      height: 98%;
+      border-radius: 5.2cqh;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      outline: none;
+    }
+
+    .card-hitbox:focus-visible {
+      box-shadow: 0 0 0 0.6cqh rgba(66, 153, 225, 0.55);
+    }
+
+    /* LAYER 2: Bingkai kartu (assets/card.png) */
+    .layer-card-frame {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 132%;
+      height: 102%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 1.4cqh 2.6cqh rgba(74, 65, 50, 0.08));
+      z-index: 1;
+    }
+
+    /* LAYER 3: Ilustrasi hewan */
+    .layer-animal-wrap {
+      position: relative;
+      z-index: 2;
+      margin-top: 9.2cqh;
+      width: 41.5cqh;
+      height: 39.5cqh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .layer-animal {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform-origin: center bottom;
+      will-change: transform;
+      filter: drop-shadow(0 0.8cqh 1.2cqh rgba(0, 0, 0, 0.05));
+    }
+
+    /* LAYER 4: Teks nama bilingual (Bahasa Melayu di atas, English di bawah) */
+    .layer-labels {
+      position: relative;
+      z-index: 2;
+      margin-top: 2.2cqh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.16;
+      pointer-events: none;
+    }
+
+    .label-malay {
+      font-family: 'Nunito', 'Fredoka', sans-serif;
+      font-weight: 900;
+      font-size: 6.4cqh;
+      color: #2B3340;
+      letter-spacing: -0.015em;
+    }
+
+    .label-english {
+      font-family: 'Nunito', 'Fredoka', sans-serif;
+      font-weight: 800;
+      font-size: 5.5cqh;
+      margin-top: 0.4cqh;
+      letter-spacing: -0.01em;
+    }
+
+    /* LAYER 6: Tombol Sound (assets/sound.png) ikut berputar bersama kartu */
+    .sound-btn {
+      position: absolute;
+      left: 50%;
+      top: 77.9cqh; /* Setara posisi 83.2cqh di layar (tepat menumpuk di tepi bawah kartu) */
+      transform: translate(-50%, -50%);
+      width: 17.5cqh;
+      height: 17.5cqh;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      z-index: 6;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.18s ease;
+    }
+
+    .sound-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 0.8cqh 1.6cqh rgba(48, 86, 92, 0.18));
+    }
+
+    .sound-btn:hover {
+      transform: translate(-50%, -50%) scale(1.07);
+    }
+
+    .sound-btn:active {
+      transform: translate(-50%, -50%) scale(0.93);
+    }
+
+    .sound-btn:focus-visible {
+      box-shadow: 0 0 0 0.55cqh rgba(66, 153, 225, 0.6);
+    }
+
+    /* Gelombang halus saat tombol sound aktif memutar audio */
+    .sound-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 0.45cqh solid rgba(64, 158, 169, 0.55);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sound-btn.is-playing::before {
+      animation: soundRipple 0.75s ease-out infinite;
+    }
+
+    /* =========================================================================
+       LAYER 5: TOMBOL NAVIGASI KIRI (<) & KANAN (>)
+       Menggunakan assets/button.png (<) dan assets/buttonext.png (>)
+       ========================================================================= */
+    .nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 15.6cqh;
+      height: 15.6cqh;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      z-index: 10;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      transition:
+        transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+        opacity 0.25s ease,
+        visibility 0.25s ease;
+    }
+
+    .nav-btn-prev {
+      left: 13.8%;
+    }
+
+    .nav-btn-next {
+      left: 86.2%;
+    }
+
+    .nav-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 0.8cqh 1.6cqh rgba(55, 80, 82, 0.14));
+    }
+
+    .nav-btn:hover:not(.is-hidden) {
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    .nav-btn:active:not(.is-hidden) {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+
+    .nav-btn:focus-visible {
+      box-shadow: 0 0 0 0.55cqh rgba(66, 153, 225, 0.6);
+    }
+
+    /* Sembunyikan tombol < di kartu pertama (cat) dan > di kartu terakhir (goat) sesuai Figma */
+    .nav-btn.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.82);
+    }
+
+    /* =========================================================================
+       ANIMASI BOUNCE / SCALE HALUS SAAT DIKLIK
+       ========================================================================= */
+    @keyframes animalBounce {
+      0%   { transform: scale(1) translateY(0); }
+      25%  { transform: scale(1.11, 0.92) translateY(0.6cqh); }
+      52%  { transform: scale(0.95, 1.09) translateY(-1.8cqh); }
+      76%  { transform: scale(1.04, 0.97) translateY(0.2cqh); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    @keyframes soundPop {
+      0%   { transform: translate(-50%, -50%) scale(1); }
+      30%  { transform: translate(-50%, -50%) scale(0.88); }
+      65%  { transform: translate(-50%, -50%) scale(1.14); }
+      85%  { transform: translate(-50%, -50%) scale(0.97); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes soundRipple {
+      0%   { transform: scale(0.95); opacity: 0.75; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+
+    .anim-animal-bounce {
+      animation: animalBounce 0.55s cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    .anim-sound-pop {
+      animation: soundPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* =========================================================================
+       BAR INFO RINGKAS DI LUAR LAYAR iPAD (Tidak mengganggu desain Figma)
+       ========================================================================= */
+    .footer-hint {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: clamp(11px, 1.35vmin, 13px);
+      font-weight: 700;
+      color: #5c5850;
+      letter-spacing: 0.01em;
+      flex-wrap: wrap;
+    }
+
+    .footer-hint .app-badge {
+      color: #2B3340;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      font-weight: 700;
+    }
+
+    .footer-hint .dot-sep {
+      opacity: 0.4;
+    }
+
+    .footer-hint kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(43, 51, 64, 0.18);
+      box-shadow: 0 1px 0 rgba(43, 51, 64, 0.12);
+      font-family: inherit;
+      font-size: 0.92em;
+      color: #2B3340;
+    }
+
+    @media (max-height: 520px) {
+      .footer-hint {
+        display: none;
+      }
+      .ipad-frame {
+        --screen-w: min(calc(100vw - 48px), calc((100dvh - 48px) * 1194 / 834), 1194px);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="stage-wrapper" aria-label="Say It! Bilingual Flashcard App">
+    <!-- BINGKAI iPad Pro 11" Landscape (1194 x 834) -->
+    <div class="ipad-frame">
+      <div class="ipad-camera" aria-hidden="true"></div>
+
+      <!-- LAYAR UTAMA APLIKASI -->
+      <div class="ipad-screen" id="ipadScreen">
+
+        <!-- LAYER 1: Tumpukan 8 Background dengan transisi crossfade halus -->
+        <div class="bg-stack" id="bgStack" aria-hidden="true"></div>
+
+        <!-- LAYER 2, 3, 4, 6: Kartu 3D Flip (Sisi Depan & Sisi Belakang) -->
+        <div class="card-scene" role="region" aria-roledescription="flashcard" aria-label="Kartu Hewan">
+          <div class="card-flipper" id="cardFlipper">
+
+            <!-- SISI A (Front Face: 0deg) -->
+            <div class="card-face card-face-front is-active-face" id="face-0">
+              <div class="card-hitbox" role="button" tabindex="0" data-face="0">
+                <img class="layer-card-frame" src="assets/card.png" alt="" aria-hidden="true" draggable="false" />
+                <div class="layer-animal-wrap">
+                  <img class="layer-animal" src="" alt="" draggable="false" />
+                </div>
+                <div class="layer-labels">
+                  <span class="label-malay"></span>
+                  <span class="label-english"></span>
+                </div>
+              </div>
+              <button type="button" class="sound-btn" tabindex="0" data-face="0" title="Putar suara (Space)">
+                <img src="assets/sound.png" alt="Putar suara" draggable="false" />
+              </button>
+            </div>
+
+            <!-- SISI B (Back Face: 180deg) -->
+            <div class="card-face card-face-back" id="face-1">
+              <div class="card-hitbox" role="button" tabindex="-1" data-face="1">
+                <img class="layer-card-frame" src="assets/card.png" alt="" aria-hidden="true" draggable="false" />
+                <div class="layer-animal-wrap">
+                  <img class="layer-animal" src="" alt="" draggable="false" />
+                </div>
+                <div class="layer-labels">
+                  <span class="label-malay"></span>
+                  <span class="label-english"></span>
+                </div>
+              </div>
+              <button type="button" class="sound-btn" tabindex="-1" data-face="1" title="Putar suara (Space)">
+                <img src="assets/sound.png" alt="Putar suara" draggable="false" />
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- LAYER 5: Tombol Navigasi Kiri (< / Prev) -->
+        <button
+          type="button"
+          class="nav-btn nav-btn-prev is-hidden"
+          id="btnPrev"
+          aria-label="Kartu sebelumnya"
+          title="Kartu sebelumnya (Panah Kiri)"
+        >
+          <img src="assets/button.png" alt="Sebelumnya" draggable="false" />
+        </button>
+
+        <!-- LAYER 5: Tombol Navigasi Kanan (> / Next) -->
+        <button
+          type="button"
+          class="nav-btn nav-btn-next"
+          id="btnNext"
+          aria-label="Kartu berikutnya"
+          title="Kartu berikutnya (Panah Kanan)"
+        >
+          <img src="assets/buttonext.png" alt="Berikutnya" draggable="false" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Petunjuk kontrol keyboard & status halaman (di luar layar iPad) -->
+    <div class="footer-hint" aria-live="polite">
+      <span class="app-badge">Say It!</span>
+      <span class="dot-sep">•</span>
+      <span id="cardCounter">1 / 8</span>
+      <span class="dot-sep">•</span>
+      <span><kbd>←</kbd> <kbd>→</kbd> Flip kartu</span>
+      <span class="dot-sep">•</span>
+      <span><kbd>Space</kbd> / Klik kartu untuk dengar suara</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         DATA FLASHCARD (8 Hewan berurutan, seluruh path sesuai nama file asli)
+         Urutan: cat → monkey → tiger → cow → chicken → lion → bird → goat
+         ======================================================================= */
+      const FLASHCARDS = [
+        {
+          id: 'cat',
+          malay: 'Kucing',
+          english: 'Cat',
+          englishColor: '#D97254',
+          bg: 'cat/bgcat.png',
+          image: 'cat/cat.png',
+          audio: 'cat/cat.mp3'
+        },
+        {
+          id: 'monkey',
+          malay: 'Monyet',
+          english: 'Monkey',
+          englishColor: '#589382',
+          bg: 'monkey/bgmonkey.png',
+          image: 'monkey/monkey.png',
+          audio: 'monkey/monkey.mp3'
+        },
+        {
+          id: 'tiger',
+          malay: 'Harimau',
+          english: 'Tiger',
+          englishColor: '#DE7B4E',
+          bg: 'tiger/bgtiger.png',
+          image: 'tiger/tiger.png',
+          audio: 'tiger/tiger.mp3'
+        },
+        {
+          id: 'cow',
+          malay: 'Lembu',
+          english: 'Cow',
+          englishColor: '#3D86B8',
+          bg: 'cow/bgcow.png',
+          image: 'cow/cow.png',
+          audio: 'cow/cow.mp3'
+        },
+        {
+          id: 'chicken',
+          malay: 'Ayam',
+          english: 'Chicken',
+          englishColor: '#D66953',
+          bg: 'chicken/bgchicken.png',
+          image: 'chicken/chicken.png',
+          audio: 'chicken/chicken.mp3'
+        },
+        {
+          id: 'lion',
+          malay: 'Singa',
+          english: 'Lion',
+          englishColor: '#CC9938',
+          bg: 'lion/bglion.png',
+          image: 'lion/lion.png',
+          audio: 'lion/lion.mp3'
+        },
+        {
+          id: 'bird',
+          malay: 'Burung',
+          english: 'Bird',
+          englishColor: '#8E7AB5',
+          bg: 'bird/bgbird.png',
+          image: 'bird/bird.png',
+          audio: 'bird/bird.mp3'
+        },
+        {
+          id: 'goat',
+          malay: 'Kambing',
+          english: 'Goat',
+          englishColor: '#889B4C',
+          bg: 'goat/bggoat.png',
+          image: 'goat/goat.png',
+          audio: 'goat/goat.mp3'
+        }
+      ];
+
+      /* =======================================================================
+         ELEMEN DOM & STATE APLIKASI
+         ======================================================================= */
+      const ipadScreen = document.getElementById('ipadScreen');
+      const bgStack = document.getElementById('bgStack');
+      const cardFlipper = document.getElementById('cardFlipper');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const cardCounter = document.getElementById('cardCounter');
+
+      const faces = [
+        document.getElementById('face-0'),
+        document.getElementById('face-1')
+      ];
+
+      let currentIndex = 0;
+      let activeFace = 0;       // 0 = Front (0deg), 1 = Back (180deg)
+      let rotationDeg = 0;      // Akumulasi derajat rotasi 3D agar flip selalu searah & mulus
+      let activeAudio = null;   // Menyimpan objek Audio yang sedang diputar
+
+      // Preload objek Audio (TANPA autoplay) & gambar hewan agar transisi flip instan
+      const audioPool = FLASHCARDS.map((card) => {
+        const audio = new Audio(card.audio);
+        audio.preload = 'auto';
+        return audio;
+      });
+
+      FLASHCARDS.forEach((card) => {
+        const preloadImg = new Image();
+        preloadImg.src = card.image;
+      });
+
+      /* =======================================================================
+         LAYER 1: RENDER 8 BACKGROUND UNTUK CROSSFADE SMOOTH
+         ======================================================================= */
+      const bgElements = [];
+
+      function renderBackgrounds() {
+        const fragment = document.createDocumentFragment();
+
+        FLASHCARDS.forEach((card, index) => {
+          const img = document.createElement('img');
+          img.className = 'layer-bg' + (index === 0 ? ' is-active' : '');
+          img.src = card.bg;
+          img.alt = '';
+          img.draggable = false;
+          bgElements.push(img);
+          fragment.appendChild(img);
+        });
+
+        bgStack.appendChild(fragment);
+      }
+
+      /* =======================================================================
+         ISI KONTEN KE SISI KARTU (FRONT / BACK)
+         Mengisi Layer 3 (Ilustrasi Hewan), Layer 4 (Teks Bilingual), & Aksesibilitas
+         ======================================================================= */
+      function populateFace(faceIndex, cardIndex) {
+        const faceEl = faces[faceIndex];
+        const card = FLASHCARDS[cardIndex];
+
+        const hitbox = faceEl.querySelector('.card-hitbox');
+        const animalImg = faceEl.querySelector('.layer-animal');
+        const malayEl = faceEl.querySelector('.label-malay');
+        const englishEl = faceEl.querySelector('.label-english');
+        const soundBtn = faceEl.querySelector('.sound-btn');
+
+        animalImg.src = card.image;
+        animalImg.alt = `${card.malay} (${card.english})`;
+        animalImg.classList.remove('anim-animal-bounce');
+
+        malayEl.textContent = card.malay;
+        englishEl.textContent = card.english;
+        englishEl.style.color = card.englishColor;
+
+        hitbox.setAttribute('aria-label', `Putar suara ${card.malay} (${card.english})`);
+        soundBtn.setAttribute('aria-label', `Putar suara ${card.malay}`);
+        soundBtn.setAttribute('title', `Putar suara ${card.malay} (Space)`);
+        soundBtn.classList.remove('anim-sound-pop', 'is-playing');
+      }
+
+      /* =======================================================================
+         PERILAKU AUDIO (NO AUTOPLAY, ULANG DARI AWAL, STOP SAAT PINDAH KARTU)
+         ======================================================================= */
+      function clearPlayingVisuals() {
+        faces.forEach((face) => {
+          const btn = face.querySelector('.sound-btn');
+          if (btn) btn.classList.remove('is-playing');
+        });
+      }
+
+      function stopCurrentAudio() {
+        if (activeAudio) {
+          activeAudio.pause();
+          activeAudio.currentTime = 0;
+          activeAudio = null;
+        }
+        clearPlayingVisuals();
+      }
+
+      function triggerBounceAnimation() {
+        const currentFace = faces[activeFace];
+        const animalImg = currentFace.querySelector('.layer-animal');
+        const soundBtn = currentFace.querySelector('.sound-btn');
+
+        if (animalImg) {
+          animalImg.classList.remove('anim-animal-bounce');
+          // Paksa reflow agar animasi selalu berulang halus saat diklik berturut-turut
+          void animalImg.offsetWidth;
+          animalImg.classList.add('anim-animal-bounce');
+          animalImg.onanimationend = () => animalImg.classList.remove('anim-animal-bounce');
+        }
+
+        if (soundBtn) {
+          soundBtn.classList.remove('anim-sound-pop');
+          void soundBtn.offsetWidth;
+          soundBtn.classList.add('anim-sound-pop');
+          soundBtn.onanimationend = () => soundBtn.classList.remove('anim-sound-pop');
+        }
+      }
+
+      function playCurrentCardAudio() {
+        // Hentikan audio sebelumnya lalu ulang dari awal (currentTime = 0)
+        stopCurrentAudio();
+
+        const audio = audioPool[currentIndex];
+        const soundBtn = faces[activeFace].querySelector('.sound-btn');
+        if (!audio) return;
+
+        triggerBounceAnimation();
+
+        audio.currentTime = 0;
+        activeAudio = audio;
+
+        if (soundBtn) {
+          soundBtn.classList.add('is-playing');
+        }
+
+        audio.onended = () => {
+          if (activeAudio === audio) {
+            activeAudio = null;
+          }
+          if (soundBtn) {
+            soundBtn.classList.remove('is-playing');
+          }
+        };
+
+        audio.onerror = () => {
+          if (soundBtn) {
+            soundBtn.classList.remove('is-playing');
+          }
+        };
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            if (soundBtn) {
+              soundBtn.classList.remove('is-playing');
+            }
+          });
+        }
+      }
+
+      /* =======================================================================
+         NAVIGASI KARTU: ANIMASI 3D FLIP CARD + BACKGROUND CROSSFADE SMOOTH
+         ======================================================================= */
+      function updateNavState() {
+        btnPrev.classList.toggle('is-hidden', currentIndex === 0);
+        btnPrev.disabled = currentIndex === 0;
+
+        btnNext.classList.toggle('is-hidden', currentIndex === FLASHCARDS.length - 1);
+        btnNext.disabled = currentIndex === FLASHCARDS.length - 1;
+
+        const card = FLASHCARDS[currentIndex];
+        cardCounter.textContent = `${currentIndex + 1} / ${FLASHCARDS.length} — ${card.malay} (${card.english})`;
+      }
+
+      function goToCard(newIndex) {
+        if (newIndex < 0 || newIndex >= FLASHCARDS.length || newIndex === currentIndex) {
+          return;
+        }
+
+        // 1. Hentikan langsung audio yang sedang berputar
+        stopCurrentAudio();
+
+        const isNext = newIndex > currentIndex;
+        const previousIndex = currentIndex;
+        const incomingFace = 1 - activeFace;
+
+        // 2. Siapkan konten kartu baru pada sisi belakang kartu sebelum diputar
+        populateFace(incomingFace, newIndex);
+
+        // 3. Perbarui sisi aktif (pointer-events & tabindex)
+        faces[activeFace].classList.remove('is-active-face');
+        faces[activeFace].querySelector('.card-hitbox').tabIndex = -1;
+        faces[activeFace].querySelector('.sound-btn').tabIndex = -1;
+
+        faces[incomingFace].classList.add('is-active-face');
+        faces[incomingFace].querySelector('.card-hitbox').tabIndex = 0;
+        faces[incomingFace].querySelector('.sound-btn').tabIndex = 0;
+
+        activeFace = incomingFace;
+        currentIndex = newIndex;
+
+        // 4. Crossfade background secara smooth
+        bgElements[previousIndex].classList.remove('is-active');
+        bgElements[currentIndex].classList.add('is-active');
+
+        // 5. Putar kartu 180 derajat secara 3D (Next: -180deg, Prev: +180deg)
+        rotationDeg += isNext ? -180 : 180;
+        cardFlipper.style.transform = `rotateY(${rotationDeg}deg)`;
+
+        // 6. Perbarui tombol navigasi & indikator halaman
+        updateNavState();
+      }
+
+      /* =======================================================================
+         EVENT LISTENERS (KLIK, KEYBOARD, DAN SWIPE SENTUH)
+         ======================================================================= */
+      function bindEvents() {
+        // Tombol navigasi Kiri (<) dan Kanan (>)
+        btnPrev.addEventListener('click', () => goToCard(currentIndex - 1));
+        btnNext.addEventListener('click', () => goToCard(currentIndex + 1));
+
+        // Klik pada kartu/hewan atau tombol Sound di sisi kartu yang aktif
+        cardFlipper.addEventListener('click', (event) => {
+          const soundBtn = event.target.closest('.sound-btn');
+          if (soundBtn) {
+            event.stopPropagation();
+            if (Number(soundBtn.dataset.face) === activeFace) {
+              playCurrentCardAudio();
+            }
+            return;
+          }
+
+          const hitbox = event.target.closest('.card-hitbox');
+          if (hitbox && Number(hitbox.dataset.face) === activeFace) {
+            playCurrentCardAudio();
+          }
+        });
+
+        // Kontrol Keyboard: ArrowLeft, ArrowRight, Space, dan Enter pada kartu
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            goToCard(currentIndex - 1);
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            goToCard(currentIndex + 1);
+          } else if (event.code === 'Space' || event.key === ' ') {
+            event.preventDefault();
+            // Hindari tombol navigasi yang sedang fokus ikut terpicu oleh Space
+            if (document.activeElement === btnPrev || document.activeElement === btnNext) {
+              document.activeElement.blur();
+            }
+            playCurrentCardAudio();
+          } else if (event.key === 'Enter' && event.target.closest('.card-hitbox')) {
+            event.preventDefault();
+            playCurrentCardAudio();
+          }
+        });
+
+        // Dukungan swipe kiri/kanan pada layar sentuh (iPad / mobile)
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        ipadScreen.addEventListener('touchstart', (event) => {
+          if (event.touches.length !== 1) return;
+          touchStartX = event.touches[0].clientX;
+          touchStartY = event.touches[0].clientY;
+        }, { passive: true });
+
+        ipadScreen.addEventListener('touchend', (event) => {
+          if (event.changedTouches.length !== 1) return;
+          const dx = event.changedTouches[0].clientX - touchStartX;
+          const dy = event.changedTouches[0].clientY - touchStartY;
+
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+            if (dx < 0) {
+              goToCard(currentIndex + 1);
+            } else {
+              goToCard(currentIndex - 1);
+            }
+          }
+        }, { passive: true });
+      }
+
+      /* =======================================================================
+         INISIALISASI APLIKASI (TANPA AUTOPLAY)
+         ======================================================================= */
+      renderBackgrounds();
+      populateFace(0, 0); // Kartu awal: cat (Kucing / Cat)
+      populateFace(1, 1); // Pre-populate sisi belakang dengan kartu berikutnya
+      updateNavState();
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
