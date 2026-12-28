@@ -1,21 +1,25 @@
 <!DOCTYPE html>
 <html lang="ms">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Say It! — Bilingual Flashcard</title>
+  <title>Say It! | Bilingual Flashcard</title>
 
   <!-- Google Fonts: Nunito & Fredoka (bulat & ramah anak, dengan fallback sistem saat offline) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap"
+    rel="stylesheet" />
 
   <style>
     /* =========================================================================
        RESET & VIEWPORT SETUP
-       Menampilkan bingkai iPad di tengah layar tanpa scroll di berbagai resolusi
        ========================================================================= */
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -23,7 +27,8 @@
       user-select: none;
     }
 
-    html, body {
+    html,
+    body {
       width: 100%;
       height: 100dvh;
       overflow: hidden;
@@ -37,7 +42,6 @@
 
     /* =========================================================================
        BINGKAI PERANGKAT: iPad Pro 11" Landscape (Rasio Layar 1194 x 834)
-       Responsif otomatis agar selalu pas di layar browser tanpa overflow
        ========================================================================= */
     .stage-wrapper {
       display: flex;
@@ -51,7 +55,6 @@
     }
 
     .ipad-frame {
-      /* Ukuran layar 1194 x 834 yang selalu proporsional dan muat di viewport */
       --screen-w: min(calc(100vw - 72px), calc((100dvh - 104px) * 1194 / 834), 1194px);
       --screen-h: calc(var(--screen-w) * 834 / 1194);
       --bezel: clamp(10px, calc(var(--screen-w) * 0.022), 24px);
@@ -98,7 +101,6 @@
 
     /* =========================================================================
        LAYER 1: LATAR BELAKANG (Crossfade Smooth Antar Background Hewan)
-       Semua 8 background ditumpuk dan berganti dengan transisi opacity yang lembut
        ========================================================================= */
     .bg-stack {
       position: absolute;
@@ -130,7 +132,8 @@
     .card-scene {
       position: absolute;
       left: 50%;
-      top: 44.8cqh; /* Mengikuti proporsi Figma: atas ~6%, bawah ~83.5% */
+      top: 44.8cqh;
+      /* Mengikuti proporsi Figma: atas ~6%, bawah ~83.5% */
       transform: translate(-50%, -50%);
       height: 79cqh;
       width: 79cqh;
@@ -174,22 +177,16 @@
       transform: rotateY(180deg) translateZ(1px);
     }
 
-    /* Area kartu yang dapat diklik (mengikuti dimensi bingkai putih card.png) */
+    /* Area isi kad (mengikuti dimensi bingkai putih card.png) */
     .card-hitbox {
       position: relative;
       width: 76%;
       height: 98%;
       border-radius: 5.2cqh;
-      cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      outline: none;
-    }
-
-    .card-hitbox:focus-visible {
-      box-shadow: 0 0 0 0.6cqh rgba(66, 153, 225, 0.55);
     }
 
     /* LAYER 2: Bingkai kartu (assets/card.png) */
@@ -262,7 +259,8 @@
     .sound-btn {
       position: absolute;
       left: 50%;
-      top: 77.9cqh; /* Setara posisi 83.2cqh di layar (tepat menumpuk di tepi bawah kartu) */
+      top: 77.9cqh;
+      /* Setara posisi 83.2cqh di layar (tepat menumpuk di tepi bawah kartu) */
       transform: translate(-50%, -50%);
       width: 17.5cqh;
       height: 17.5cqh;
@@ -380,24 +378,59 @@
        ANIMASI BOUNCE / SCALE HALUS SAAT DIKLIK
        ========================================================================= */
     @keyframes animalBounce {
-      0%   { transform: scale(1) translateY(0); }
-      25%  { transform: scale(1.11, 0.92) translateY(0.6cqh); }
-      52%  { transform: scale(0.95, 1.09) translateY(-1.8cqh); }
-      76%  { transform: scale(1.04, 0.97) translateY(0.2cqh); }
-      100% { transform: scale(1) translateY(0); }
+      0% {
+        transform: scale(1) translateY(0);
+      }
+
+      25% {
+        transform: scale(1.11, 0.92) translateY(0.6cqh);
+      }
+
+      52% {
+        transform: scale(0.95, 1.09) translateY(-1.8cqh);
+      }
+
+      76% {
+        transform: scale(1.04, 0.97) translateY(0.2cqh);
+      }
+
+      100% {
+        transform: scale(1) translateY(0);
+      }
     }
 
     @keyframes soundPop {
-      0%   { transform: translate(-50%, -50%) scale(1); }
-      30%  { transform: translate(-50%, -50%) scale(0.88); }
-      65%  { transform: translate(-50%, -50%) scale(1.14); }
-      85%  { transform: translate(-50%, -50%) scale(0.97); }
-      100% { transform: translate(-50%, -50%) scale(1); }
+      0% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      30% {
+        transform: translate(-50%, -50%) scale(0.88);
+      }
+
+      65% {
+        transform: translate(-50%, -50%) scale(1.14);
+      }
+
+      85% {
+        transform: translate(-50%, -50%) scale(0.97);
+      }
+
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+      }
     }
 
     @keyframes soundRipple {
-      0%   { transform: scale(0.95); opacity: 0.75; }
-      100% { transform: scale(1.42); opacity: 0; }
+      0% {
+        transform: scale(0.95);
+        opacity: 0.75;
+      }
+
+      100% {
+        transform: scale(1.42);
+        opacity: 0;
+      }
     }
 
     .anim-animal-bounce {
@@ -449,12 +482,14 @@
       .footer-hint {
         display: none;
       }
+
       .ipad-frame {
         --screen-w: min(calc(100vw - 48px), calc((100dvh - 48px) * 1194 / 834), 1194px);
       }
     }
   </style>
 </head>
+
 <body>
 
   <main class="stage-wrapper" aria-label="Say It! Bilingual Flashcard App">
@@ -469,12 +504,12 @@
         <div class="bg-stack" id="bgStack" aria-hidden="true"></div>
 
         <!-- LAYER 2, 3, 4, 6: Kartu 3D Flip (Sisi Depan & Sisi Belakang) -->
-        <div class="card-scene" role="region" aria-roledescription="flashcard" aria-label="Kartu Hewan">
+        <div class="card-scene" role="region" aria-roledescription="flashcard" aria-label="Kad Haiwan">
           <div class="card-flipper" id="cardFlipper">
 
             <!-- SISI A (Front Face: 0deg) -->
             <div class="card-face card-face-front is-active-face" id="face-0">
-              <div class="card-hitbox" role="button" tabindex="0" data-face="0">
+              <div class="card-hitbox">
                 <img class="layer-card-frame" src="assets/card.png" alt="" aria-hidden="true" draggable="false" />
                 <div class="layer-animal-wrap">
                   <img class="layer-animal" src="" alt="" draggable="false" />
@@ -484,14 +519,14 @@
                   <span class="label-english"></span>
                 </div>
               </div>
-              <button type="button" class="sound-btn" tabindex="0" data-face="0" title="Putar suara (Space)">
-                <img src="assets/sound.png" alt="Putar suara" draggable="false" />
+              <button type="button" class="sound-btn" tabindex="0" data-face="0" title="Mainkan bunyi (Space)">
+                <img src="assets/sound.png" alt="Mainkan bunyi" draggable="false" />
               </button>
             </div>
 
             <!-- SISI B (Back Face: 180deg) -->
             <div class="card-face card-face-back" id="face-1">
-              <div class="card-hitbox" role="button" tabindex="-1" data-face="1">
+              <div class="card-hitbox">
                 <img class="layer-card-frame" src="assets/card.png" alt="" aria-hidden="true" draggable="false" />
                 <div class="layer-animal-wrap">
                   <img class="layer-animal" src="" alt="" draggable="false" />
@@ -501,8 +536,8 @@
                   <span class="label-english"></span>
                 </div>
               </div>
-              <button type="button" class="sound-btn" tabindex="-1" data-face="1" title="Putar suara (Space)">
-                <img src="assets/sound.png" alt="Putar suara" draggable="false" />
+              <button type="button" class="sound-btn" tabindex="-1" data-face="1" title="Mainkan bunyi (Space)">
+                <img src="assets/sound.png" alt="Mainkan bunyi" draggable="false" />
               </button>
             </div>
 
@@ -510,38 +545,26 @@
         </div>
 
         <!-- LAYER 5: Tombol Navigasi Kiri (< / Prev) -->
-        <button
-          type="button"
-          class="nav-btn nav-btn-prev is-hidden"
-          id="btnPrev"
-          aria-label="Kartu sebelumnya"
-          title="Kartu sebelumnya (Panah Kiri)"
-        >
+        <button type="button" class="nav-btn nav-btn-prev is-hidden" id="btnPrev" aria-label="Kad sebelumnya"
+          title="Kad sebelumnya (Anak Panah Kiri)">
           <img src="assets/button.png" alt="Sebelumnya" draggable="false" />
         </button>
 
         <!-- LAYER 5: Tombol Navigasi Kanan (> / Next) -->
-        <button
-          type="button"
-          class="nav-btn nav-btn-next"
-          id="btnNext"
-          aria-label="Kartu berikutnya"
-          title="Kartu berikutnya (Panah Kanan)"
-        >
-          <img src="assets/buttonext.png" alt="Berikutnya" draggable="false" />
+        <button type="button" class="nav-btn nav-btn-next" id="btnNext" aria-label="Kad seterusnya"
+          title="Kad seterusnya (Anak Panah Kanan)">
+          <img src="assets/buttonext.png" alt="Seterusnya" draggable="false" />
         </button>
       </div>
     </div>
 
-    <!-- Petunjuk kontrol keyboard & status halaman (di luar layar iPad) -->
-    <div class="footer-hint" aria-live="polite">
+    <!-- Petunjuk kawalan papan kekunci (di luar skrin iPad) -->
+    <div class="footer-hint">
       <span class="app-badge">Say It!</span>
       <span class="dot-sep">•</span>
-      <span id="cardCounter">1 / 8</span>
+      <span><kbd>←</kbd> <kbd>→</kbd> Selak kad</span>
       <span class="dot-sep">•</span>
-      <span><kbd>←</kbd> <kbd>→</kbd> Flip kartu</span>
-      <span class="dot-sep">•</span>
-      <span><kbd>Space</kbd> / Klik kartu untuk dengar suara</span>
+      <span><kbd>Space</kbd> / Klik butang bunyi untuk dengar suara</span>
     </div>
   </main>
 
@@ -636,7 +659,6 @@
       const cardFlipper = document.getElementById('cardFlipper');
       const btnPrev = document.getElementById('btnPrev');
       const btnNext = document.getElementById('btnNext');
-      const cardCounter = document.getElementById('cardCounter');
 
       const faces = [
         document.getElementById('face-0'),
@@ -689,7 +711,6 @@
         const faceEl = faces[faceIndex];
         const card = FLASHCARDS[cardIndex];
 
-        const hitbox = faceEl.querySelector('.card-hitbox');
         const animalImg = faceEl.querySelector('.layer-animal');
         const malayEl = faceEl.querySelector('.label-malay');
         const englishEl = faceEl.querySelector('.label-english');
@@ -703,9 +724,8 @@
         englishEl.textContent = card.english;
         englishEl.style.color = card.englishColor;
 
-        hitbox.setAttribute('aria-label', `Putar suara ${card.malay} (${card.english})`);
-        soundBtn.setAttribute('aria-label', `Putar suara ${card.malay}`);
-        soundBtn.setAttribute('title', `Putar suara ${card.malay} (Space)`);
+        soundBtn.setAttribute('aria-label', `Mainkan bunyi ${card.malay}`);
+        soundBtn.setAttribute('title', `Mainkan bunyi ${card.malay} (Space)`);
         soundBtn.classList.remove('anim-sound-pop', 'is-playing');
       }
 
@@ -800,9 +820,6 @@
 
         btnNext.classList.toggle('is-hidden', currentIndex === FLASHCARDS.length - 1);
         btnNext.disabled = currentIndex === FLASHCARDS.length - 1;
-
-        const card = FLASHCARDS[currentIndex];
-        cardCounter.textContent = `${currentIndex + 1} / ${FLASHCARDS.length} — ${card.malay} (${card.english})`;
       }
 
       function goToCard(newIndex) {
@@ -822,11 +839,9 @@
 
         // 3. Perbarui sisi aktif (pointer-events & tabindex)
         faces[activeFace].classList.remove('is-active-face');
-        faces[activeFace].querySelector('.card-hitbox').tabIndex = -1;
         faces[activeFace].querySelector('.sound-btn').tabIndex = -1;
 
         faces[incomingFace].classList.add('is-active-face');
-        faces[incomingFace].querySelector('.card-hitbox').tabIndex = 0;
         faces[incomingFace].querySelector('.sound-btn').tabIndex = 0;
 
         activeFace = incomingFace;
@@ -840,7 +855,7 @@
         rotationDeg += isNext ? -180 : 180;
         cardFlipper.style.transform = `rotateY(${rotationDeg}deg)`;
 
-        // 6. Perbarui tombol navigasi & indikator halaman
+        // 6. Perbarui tombol navigasi
         updateNavState();
       }
 
@@ -852,24 +867,16 @@
         btnPrev.addEventListener('click', () => goToCard(currentIndex - 1));
         btnNext.addEventListener('click', () => goToCard(currentIndex + 1));
 
-        // Klik pada kartu/hewan atau tombol Sound di sisi kartu yang aktif
+        // Audio hanya berputar saat tombol Sound diklik (bukan saat area kartu diklik)
         cardFlipper.addEventListener('click', (event) => {
           const soundBtn = event.target.closest('.sound-btn');
-          if (soundBtn) {
+          if (soundBtn && Number(soundBtn.dataset.face) === activeFace) {
             event.stopPropagation();
-            if (Number(soundBtn.dataset.face) === activeFace) {
-              playCurrentCardAudio();
-            }
-            return;
-          }
-
-          const hitbox = event.target.closest('.card-hitbox');
-          if (hitbox && Number(hitbox.dataset.face) === activeFace) {
             playCurrentCardAudio();
           }
         });
 
-        // Kontrol Keyboard: ArrowLeft, ArrowRight, Space, dan Enter pada kartu
+        // Kontrol Keyboard: ArrowLeft, ArrowRight, dan Space
         document.addEventListener('keydown', (event) => {
           if (event.key === 'ArrowLeft') {
             event.preventDefault();
@@ -883,9 +890,6 @@
             if (document.activeElement === btnPrev || document.activeElement === btnNext) {
               document.activeElement.blur();
             }
-            playCurrentCardAudio();
-          } else if (event.key === 'Enter' && event.target.closest('.card-hitbox')) {
-            event.preventDefault();
             playCurrentCardAudio();
           }
         });
@@ -926,4 +930,5 @@
     })();
   </script>
 </body>
+
 </html>
